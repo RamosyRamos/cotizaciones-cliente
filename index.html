@@ -343,8 +343,12 @@ const I18N = {
     'adic.total_actual': 'Total ya aprobado',
     'adic.suma': 'Adicionales',
     'adic.total_nuevo': 'Total nuevo',
-    'adic.adelanto': 'El adelanto requerido pasa a {monto} (50 % del total nuevo).',
-    'adic.falta': ' Te faltaría abonar {monto} de adelanto.',
+    'adic.cuenta_titulo': 'Si confirmás, tu cuenta queda así',
+    'adic.ya_abonaste': 'Ya abonaste',
+    'adic.adelanto_req': 'Adelanto requerido (50%)',
+    'adic.falta_adelanto': 'Te faltaría abonar de adelanto',
+    'adic.adelanto_cubierto': '✓ Lo que abonaste ya cubre el adelanto.',
+    'adic.saldo_entrega': 'Saldo contra entrega',
     'adic.btn': 'Confirmar adicionales',
     'adic.falta_decidir': 'Elegí una opción o «No deseo este repuesto» en cada uno para poder confirmar.',
     'adic.modal_titulo': 'Confirmar adicionales',
@@ -367,6 +371,7 @@ const I18N = {
     'estado.reconstruido': 'Reconstruido',
     // vista aprobada (A1/A2/A3)
     'ap.resumen_pedido': 'Resumen de tu pedido',
+    'ap.resumen_aprobado': 'Lo que ya aprobaste',
     'ap.con_instalacion': 'Con instalación en el taller',
     'ap.solo_repuestos': 'Solo repuestos',
     'ap.enviar_comprobante': 'Enviar comprobante de pago',
@@ -374,6 +379,7 @@ const I18N = {
     'ap.aprobada_el': 'Aprobada el {fecha}',
     'ap.ya_abonaste': '✓ Ya abonaste',
     'ap.saldo_linea': 'Saldo del total: <strong style="color:var(--muted);">{monto}</strong> — se paga contra entrega.',
+    'ap.saldo_linea_aprobado': 'Saldo de lo ya aprobado: <strong style="color:var(--muted);">{monto}</strong> — se paga contra entrega.',
     'ap.a1_intro': 'Tu selección quedó registrada. Para <strong style="color:var(--texto);">iniciar el pedido</strong>, transferí el adelanto del 50% a cualquiera de las cuentas de abajo.',
     'ap.a1_intro_sin_total': 'Tu selección ya fue registrada. Para iniciar el pedido, transferí el adelanto del 50% a cualquiera de las cuentas de abajo.',
     'ap.a1_intro_vip': 'Tu selección quedó registrada. Como cliente VIP no requerís adelanto: el taller ya procede con el pedido.',
@@ -382,6 +388,7 @@ const I18N = {
     'ap.a2_intro': 'Ya registramos tu abono. Para <strong style="color:var(--texto);">completar el adelanto</strong> transferí lo que falta a cualquiera de las cuentas de abajo.',
     'ap.falta_adelanto': 'Falta del adelanto',
     'ap.adelanto_cubierto': '✓ Adelanto cubierto',
+    'ap.adelanto_cubierto_aprobado': '✓ Adelanto de lo ya aprobado: cubierto',
     'ap.taller_procedera': 'El taller procederá con el pedido.',
     'ap.ya_abonaste_linea': 'Ya abonaste: <strong style="color:var(--ok);">{monto}</strong>',
     // seguimiento (C en camino / D en taller)
@@ -538,8 +545,12 @@ const I18N = {
     'adic.total_actual': 'Already approved',
     'adic.suma': 'Additional parts',
     'adic.total_nuevo': 'New total',
-    'adic.adelanto': 'The required deposit becomes {monto} (50% of the new total).',
-    'adic.falta': ' You would still need to pay {monto} as deposit.',
+    'adic.cuenta_titulo': 'If you confirm, your account looks like this',
+    'adic.ya_abonaste': 'Already paid',
+    'adic.adelanto_req': 'Required deposit (50%)',
+    'adic.falta_adelanto': 'Deposit you would still need to pay',
+    'adic.adelanto_cubierto': '✓ What you paid already covers the deposit.',
+    'adic.saldo_entrega': 'Balance due on delivery',
     'adic.btn': 'Confirm additional parts',
     'adic.falta_decidir': 'Choose an option or "I don\'t want this part" for each one to confirm.',
     'adic.modal_titulo': 'Confirm additional parts',
@@ -560,6 +571,7 @@ const I18N = {
     'estado.usado': 'Used',
     'estado.reconstruido': 'Remanufactured',
     'ap.resumen_pedido': 'Your order summary',
+    'ap.resumen_aprobado': 'What you already approved',
     'ap.con_instalacion': 'With installation at the workshop',
     'ap.solo_repuestos': 'Parts only',
     'ap.enviar_comprobante': 'Send payment receipt',
@@ -567,6 +579,7 @@ const I18N = {
     'ap.aprobada_el': 'Approved on {fecha}',
     'ap.ya_abonaste': '✓ Already paid',
     'ap.saldo_linea': 'Remaining balance: <strong style="color:var(--muted);">{monto}</strong> — due on delivery.',
+    'ap.saldo_linea_aprobado': 'Balance of what you already approved: <strong style="color:var(--muted);">{monto}</strong> — due on delivery.',
     'ap.a1_intro': 'Your selection has been recorded. To <strong style="color:var(--texto);">start the order</strong>, transfer the 50% deposit to any of the accounts below.',
     'ap.a1_intro_sin_total': 'Your selection has been recorded. To start the order, transfer the 50% deposit to any of the accounts below.',
     'ap.a1_intro_vip': 'Your selection has been recorded. As a VIP customer no deposit is required: the shop is already proceeding with the order.',
@@ -575,6 +588,7 @@ const I18N = {
     'ap.a2_intro': 'We have recorded your payment. To <strong style="color:var(--texto);">complete the deposit</strong>, transfer the remaining amount to any of the accounts below.',
     'ap.falta_adelanto': 'Deposit remaining',
     'ap.adelanto_cubierto': '✓ Deposit covered',
+    'ap.adelanto_cubierto_aprobado': '✓ Deposit for what you already approved: covered',
     'ap.taller_procedera': 'The workshop will proceed with the order.',
     'ap.ya_abonaste_linea': 'Already paid: <strong style="color:var(--ok);">{monto}</strong>',
     'seg.badge_dias': ({ dias }) => dias === 0 ? 'Order just placed' : `${dias} business day${dias === 1 ? '' : 's'} in transit`,
@@ -1096,6 +1110,11 @@ function mostrarYaAprobado(row) {
   // Solo en 'aprobado' el cliente aún puede deber el adelanto → mostrar cuentas.
   // En 'en_camino'/'cobrado'/etc. el pago ya se coordinó → seguimiento.
   const pendienteAdelanto = estado === 'aprobado';
+  // Con adicionales sin decidir, el resumen y el saldo de abajo se rotulan como
+  // "lo ya aprobado": el bloque de adicionales habla del total NUEVO y sin el
+  // rótulo los dos saldos se confunden.
+  const hayAdicPendientes = adicionalesDe(row).length > 0;
+  const tituloResumen = t(hayAdicPendientes ? 'ap.resumen_aprobado' : 'ap.resumen_pedido');
 
   // Selección aprobada: con decisión tomada el RPC devuelve solo las líneas
   // aprobadas, cada una con su `opcion` elegida (precio ya calculado).
@@ -1105,7 +1124,7 @@ function mostrarYaAprobado(row) {
 
   const seleccionHTML = pendienteAdelanto && aprobadosSel.length > 0 ? `
     <div class="card mt">
-      <div class="sec-label">${t('ap.resumen_pedido')}</div>
+      <div class="sec-label">${tituloResumen}</div>
       <div class="caja lista" style="display:flex;flex-direction:column;gap:8px;padding-top:8px;">
         ${aprobadosSel.map(({ rep, op }) => `
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;font-size:13px;border-bottom:1px solid var(--borde);padding-bottom:8px;">
@@ -1142,7 +1161,7 @@ function mostrarYaAprobado(row) {
   // Resumen de lo aprobado, reutilizable por las ramas de seguimiento.
   const resumenPedidoHTML = aprobadosSel.length > 0 ? `
     <div class="card mt">
-      <div class="sec-label">${t('ap.resumen_pedido')}</div>
+      <div class="sec-label">${tituloResumen}</div>
       <div class="caja lista" style="display:flex;flex-direction:column;gap:8px;padding-top:8px;">
         ${aprobadosSel.map(({ rep, op }) => `
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;font-size:13px;border-bottom:1px solid var(--borde);padding-bottom:8px;">
@@ -1177,7 +1196,7 @@ function mostrarYaAprobado(row) {
   // Informativa, NO alarmante: el saldo se paga contra entrega, no ahora.
   const lineaSaldo = saldoTotal > 0 ? `
         <div style="text-align:center;color:var(--muted);font-size:12.5px;margin-top:14px;line-height:1.5;">
-          ${t('ap.saldo_linea', { monto: fCRC(saldoTotal) })}
+          ${t(hayAdicPendientes ? 'ap.saldo_linea_aprobado' : 'ap.saldo_linea', { monto: fCRC(saldoTotal) })}
         </div>` : '';
 
   let cuerpoHTML;
@@ -1217,7 +1236,7 @@ function mostrarYaAprobado(row) {
     cuerpoHTML = seleccionHTML + `
       <div class="card mt">
         <div class="nota ok" style="text-align:left;">
-          <div style="font-size:16px;font-weight:700;color:var(--ok);">${t('ap.adelanto_cubierto')}</div>
+          <div style="font-size:16px;font-weight:700;color:var(--ok);">${t(hayAdicPendientes ? 'ap.adelanto_cubierto_aprobado' : 'ap.adelanto_cubierto')}</div>
           <div style="font-size:13px;color:var(--texto);margin-top:6px;line-height:1.5;">${t('ap.taller_procedera')}</div>
         </div>
         <div style="text-align:center;color:var(--muted);font-size:13px;margin-top:12px;">
@@ -1372,6 +1391,8 @@ function mostrarYaAprobado(row) {
   const adicTotalNuevo = total + adicSuma;
   const adicAdelanto = esVip ? 0 : Math.round(adicTotalNuevo * 0.5);
   const adicFalta = Math.max(0, adicAdelanto - adelantoPagado);
+  // Lo que queda del total NUEVO una vez completo el adelanto (o lo abonado, si es más).
+  const adicSaldoEntrega = Math.max(0, adicTotalNuevo - Math.max(adelantoPagado, adicAdelanto));
   const adicBloqueado = isPreview || adicSinDecidir > 0;
   const adicHTML = adic.length === 0 ? '' : `
     <div class="card mt" id="adicionales" style="border-color:var(--marca);">
@@ -1413,9 +1434,15 @@ function mostrarYaAprobado(row) {
         <div class="fila"><span class="lbl">${t('adic.suma')}</span><span class="monto">+ ${fCRC(adicSuma)}</span></div>
         <div class="fila total"><span class="lbl">${t('adic.total_nuevo')}</span><span class="monto ok">${fCRC(adicTotalNuevo)}</span></div>
       </div>
-      ${adicSuma > 0 && !esVip ? `
-      <div id="adicAdelanto" style="font-size:13px;color:var(--muted);line-height:1.55;margin-top:12px;">
-        ${t('adic.adelanto', { monto: fCRC(adicAdelanto) })}${adicFalta > 0 ? t('adic.falta', { monto: fCRC(adicFalta) }) : ''}
+      ${adicSuma > 0 && (!esVip || adelantoPagado > 0) ? `
+      <div class="sec-label" style="margin-top:16px;">${t('adic.cuenta_titulo')}</div>
+      <div class="tabla-resumen" id="adicCuenta">
+        ${adelantoPagado > 0 ? `<div class="fila" id="adicAbonado"><span class="lbl">${t('adic.ya_abonaste')}</span><span class="monto ok">${fCRC(adelantoPagado)}</span></div>` : ''}
+        ${esVip ? '' : `<div class="fila" id="adicAdelanto"><span class="lbl">${t('adic.adelanto_req')}</span><span class="monto">${fCRC(adicAdelanto)}</span></div>`}
+        ${esVip ? '' : adicFalta > 0
+          ? `<div class="fila" id="adicFalta"><span class="lbl" style="color:var(--texto);font-weight:600;">${t('adic.falta_adelanto')}</span><span class="monto marca">${fCRC(adicFalta)}</span></div>`
+          : `<div class="fila" id="adicCubierto"><span class="lbl" style="color:var(--ok);">${t('adic.adelanto_cubierto')}</span></div>`}
+        <div class="fila" id="adicSaldo"><span class="lbl">${t('adic.saldo_entrega')}</span><span class="monto">${fCRC(adicSaldoEntrega)}</span></div>
       </div>` : ''}
       <div class="row" style="margin-top:18px;">
         <button class="btn btn-navy" id="btnAdicionales" onclick="confirmarAdicionales()"${adicBloqueado ? ' disabled style="opacity:0.55;cursor:not-allowed;pointer-events:none;"' : ''}>
