@@ -343,7 +343,7 @@ const I18N = {
     'adic.total_actual': 'Total ya aprobado',
     'adic.suma': 'Adicionales',
     'adic.total_nuevo': 'Total nuevo',
-    'adic.cuenta_titulo': 'Si confirmás, tu cuenta queda así',
+    'adic.cuenta_titulo': 'Si confirmás los adicionales, tu cuenta queda así',
     'adic.ya_abonaste': 'Ya abonaste',
     'adic.adelanto_req': 'Adelanto requerido (50%)',
     'adic.falta_adelanto': 'Te faltaría abonar de adelanto',
@@ -388,7 +388,8 @@ const I18N = {
     'ap.a2_intro': 'Ya registramos tu abono. Para <strong style="color:var(--texto);">completar el adelanto</strong> transferí lo que falta a cualquiera de las cuentas de abajo.',
     'ap.falta_adelanto': 'Falta del adelanto',
     'ap.adelanto_cubierto': '✓ Adelanto cubierto',
-    'ap.adelanto_cubierto_aprobado': '✓ Adelanto de lo ya aprobado: cubierto',
+    'ap.cuenta_hoy': 'Tu cuenta hoy, sin los adicionales',
+    'ap.saldo_por_pagar': 'Saldo por pagar',
     'ap.taller_procedera': 'El taller procederá con el pedido.',
     'ap.ya_abonaste_linea': 'Ya abonaste: <strong style="color:var(--ok);">{monto}</strong>',
     // seguimiento (C en camino / D en taller)
@@ -545,7 +546,7 @@ const I18N = {
     'adic.total_actual': 'Already approved',
     'adic.suma': 'Additional parts',
     'adic.total_nuevo': 'New total',
-    'adic.cuenta_titulo': 'If you confirm, your account looks like this',
+    'adic.cuenta_titulo': 'If you confirm the additional parts, your account looks like this',
     'adic.ya_abonaste': 'Already paid',
     'adic.adelanto_req': 'Required deposit (50%)',
     'adic.falta_adelanto': 'Deposit you would still need to pay',
@@ -588,7 +589,8 @@ const I18N = {
     'ap.a2_intro': 'We have recorded your payment. To <strong style="color:var(--texto);">complete the deposit</strong>, transfer the remaining amount to any of the accounts below.',
     'ap.falta_adelanto': 'Deposit remaining',
     'ap.adelanto_cubierto': '✓ Deposit covered',
-    'ap.adelanto_cubierto_aprobado': '✓ Deposit for what you already approved: covered',
+    'ap.cuenta_hoy': 'Your account today, without the additional parts',
+    'ap.saldo_por_pagar': 'Balance to pay',
     'ap.taller_procedera': 'The workshop will proceed with the order.',
     'ap.ya_abonaste_linea': 'Already paid: <strong style="color:var(--ok);">{monto}</strong>',
     'seg.badge_dias': ({ dias }) => dias === 0 ? 'Order just placed' : `${dias} business day${dias === 1 ? '' : 's'} in transit`,
@@ -1176,7 +1178,7 @@ function mostrarYaAprobado(row) {
       <div style="font-size:12.5px;color:var(--muted);margin-top:10px;">${row.con_instalacion ? t('ap.con_instalacion') : t('ap.solo_repuestos')}</div>` : ''}
     </div>` : '';
   // Bloque "ya abonaste" + saldo (rama B y ramas de seguimiento)
-  const abonoHTML = (notaSaldo = '') => adelantoPagado > 0 ? `
+  const abonoHTML = (notaSaldo = '') => adelantoPagado > 0 && hayAdicPendientes ? cuentaHoyHTML : adelantoPagado > 0 ? `
       <div class="card mt">
         <div class="tabla-resumen">
           ${cajaVerde(t('ap.ya_abonaste'), adelantoPagado)}
@@ -1198,6 +1200,19 @@ function mostrarYaAprobado(row) {
         <div style="text-align:center;color:var(--muted);font-size:12.5px;margin-top:14px;line-height:1.5;">
           ${t(hayAdicPendientes ? 'ap.saldo_linea_aprobado' : 'ap.saldo_linea', { monto: fCRC(saldoTotal) })}
         </div>` : '';
+
+  // Con adicionales sin decidir y algo abonado, la cuenta de lo ya aprobado va como una
+  // tabla simple ("hoy"), con la misma forma que la del bloque de adicionales ("si
+  // confirmás"): así no hay dos textos de adelanto y de saldo con números distintos.
+  const cuentaHoyHTML = `
+      <div class="card mt" id="cuentaHoy">
+        <div class="sec-label">${t('ap.cuenta_hoy')}</div>
+        <div class="tabla-resumen">
+          ${cajaNeutra(t('adic.total_actual'), total)}
+          ${cajaVerde(t('adic.ya_abonaste'), adelantoPagado)}
+          ${cajaNeutra(t('ap.saldo_por_pagar'), saldoTotal)}
+        </div>
+      </div>`;
 
   let cuerpoHTML;
   if (pendienteAdelanto && adelantoPagado === 0) {
@@ -1233,17 +1248,17 @@ function mostrarYaAprobado(row) {
     cuerpoHTML = seleccionHTML + cuerpoHTML;
   } else if (pendienteAdelanto) {
     // A3 — adelanto cubierto o superado: sin cuentas, confirmación tranquilizadora.
-    cuerpoHTML = seleccionHTML + `
+    cuerpoHTML = seleccionHTML + (hayAdicPendientes ? cuentaHoyHTML : `
       <div class="card mt">
         <div class="nota ok" style="text-align:left;">
-          <div style="font-size:16px;font-weight:700;color:var(--ok);">${t(hayAdicPendientes ? 'ap.adelanto_cubierto_aprobado' : 'ap.adelanto_cubierto')}</div>
+          <div style="font-size:16px;font-weight:700;color:var(--ok);">${t('ap.adelanto_cubierto')}</div>
           <div style="font-size:13px;color:var(--texto);margin-top:6px;line-height:1.5;">${t('ap.taller_procedera')}</div>
         </div>
         <div style="text-align:center;color:var(--muted);font-size:13px;margin-top:12px;">
           ${t('ap.ya_abonaste_linea', { monto: fCRC(adelantoPagado) })}
         </div>
         ${lineaSaldo}
-      </div>`;
+      </div>`);
   } else if (estado === 'en_camino') {
     // Rama C — pedido realizado, repuestos en camino.
     const dias = diasHabilesDesde(row.estado_changed_at);
