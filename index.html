@@ -335,6 +335,26 @@ const I18N = {
     'err.nada_aprobado': 'Seleccioná al menos un repuesto para aprobar.',
     'err.pago_invalido': 'El monto a abonar no es válido. Revisalo e intentá de nuevo.',
     'err.generico': 'No se pudo aprobar. Probá de nuevo o escribinos.',
+    // repuestos adicionales de una cotización ya aprobada (2/12/2026)
+    'adic.titulo': 'Repuestos adicionales por aprobar',
+    'adic.intro_1': 'El taller agregó 1 repuesto a tu cotización.',
+    'adic.intro_n': 'El taller agregó {n} repuestos a tu cotización.',
+    'adic.intro_b': ' Lo que ya aprobaste no cambia: elegí qué querés hacer con cada uno de los nuevos.',
+    'adic.total_actual': 'Total ya aprobado',
+    'adic.suma': 'Adicionales',
+    'adic.total_nuevo': 'Total nuevo',
+    'adic.adelanto': 'El adelanto requerido pasa a {monto} (50 % del total nuevo).',
+    'adic.falta': ' Te faltaría abonar {monto} de adelanto.',
+    'adic.btn': 'Confirmar adicionales',
+    'adic.falta_decidir': 'Elegí una opción o «No deseo este repuesto» en cada uno para poder confirmar.',
+    'adic.modal_titulo': 'Confirmar adicionales',
+    'adic.modal_aprueba_1': 'Vas a aprobar 1 repuesto adicional por {monto}. Tu total pasa a {total}.',
+    'adic.modal_aprueba_n': 'Vas a aprobar {n} repuestos adicionales por {monto}. Tu total pasa a {total}.',
+    'adic.modal_ninguno': 'No vas a aprobar ninguno de los repuestos adicionales. Tu cotización queda como está.',
+    'adic.modal_si': 'Sí, confirmar',
+    'adic.listo': '¡Listo! Tu decisión quedó registrada.',
+    'adic.cambio': 'Los repuestos adicionales cambiaron desde que abriste la página. Se va a recargar para que los revisés de nuevo.',
+    'adic.error': 'No se pudo guardar tu decisión. Probá de nuevo o escribinos.',
     // catálogo (origen / prioridad / estado de la opción)
     'origen.usa': 'Estados Unidos',
     'origen.europa': 'Europa',
@@ -510,6 +530,26 @@ const I18N = {
     'err.nada_aprobado': 'Select at least one part to approve.',
     'err.pago_invalido': 'The amount to pay is not valid. Check it and try again.',
     'err.generico': "We couldn't approve it. Try again or send us a message.",
+    // additional parts on an already approved quote
+    'adic.titulo': 'Additional parts to approve',
+    'adic.intro_1': 'The workshop added 1 part to your quote.',
+    'adic.intro_n': 'The workshop added {n} parts to your quote.',
+    'adic.intro_b': ' What you already approved does not change: choose what to do with each new one.',
+    'adic.total_actual': 'Already approved',
+    'adic.suma': 'Additional parts',
+    'adic.total_nuevo': 'New total',
+    'adic.adelanto': 'The required deposit becomes {monto} (50% of the new total).',
+    'adic.falta': ' You would still need to pay {monto} as deposit.',
+    'adic.btn': 'Confirm additional parts',
+    'adic.falta_decidir': 'Choose an option or "I don\'t want this part" for each one to confirm.',
+    'adic.modal_titulo': 'Confirm additional parts',
+    'adic.modal_aprueba_1': 'You are approving 1 additional part for {monto}. Your total becomes {total}.',
+    'adic.modal_aprueba_n': 'You are approving {n} additional parts for {monto}. Your total becomes {total}.',
+    'adic.modal_ninguno': 'You are not approving any of the additional parts. Your quote stays as it is.',
+    'adic.modal_si': 'Yes, confirm',
+    'adic.listo': 'Done! Your decision has been recorded.',
+    'adic.cambio': 'The additional parts changed since you opened this page. It will reload so you can review them again.',
+    'adic.error': "We couldn't save your decision. Try again or send us a message.",
     'origen.usa': 'United States',
     'origen.europa': 'Europe',
     'origen.china': 'China',
@@ -765,6 +805,10 @@ function textosLibresDe(row) {
     for (const op of (l && l.opciones) || []) { add(op && op.calidad); add(op && op.garantia); }
     if (l && l.opcion) { add(l.opcion.calidad); add(l.opcion.garantia); }
   }
+  for (const l of adicionalesDe(row)) {
+    add(l.nombre);
+    for (const op of l.opciones) { add(op.calidad); add(op.garantia); }
+  }
   return out;
 }
 // tx(s): original → traducción (o el mismo string si no aplica).
@@ -1003,6 +1047,36 @@ async function cargar() {
   } catch(e) {
     showError('error.cargar');
   }
+}
+
+// ── Repuestos adicionales de una cotización ya aprobada (2/12/2026) ──────────
+// El taller puede agregarle repuestos a una cotización que el cliente ya aprobó
+// (migración 20261202000001 de Taller). El payload los trae en `adicionales`
+// (mismas líneas que `lineas`, con índices reales) y `adicionales_hash`. El
+// cliente decide SOLO sobre esos; lo ya aprobado no se toca. La validación, el
+// total y el adelanto los calcula cotizacion_publica_aprobar_adicionales.
+let selAdic = {};          // repuesto_idx → posición de la opción | -1 (no deseo)
+let selAdicHash = null;    // hash de la lista sobre la que se eligió
+let enviandoAdic = false;
+function adicionalesDe(row) {
+  const lista = row && Array.isArray(row.adicionales) ? row.adicionales : [];
+  return lista
+    .filter(l => l && Number.isInteger(l.repuesto_idx) && Array.isArray(l.opciones))
+    .map(l => ({
+      repuesto_idx: l.repuesto_idx,
+      nombre: l.nombre || '',
+      cantidad: Number(l.cantidad) || 1,
+      prioridad: l.prioridad || 'Recomendado',
+      nota: l.nota || '',
+      opciones: l.opciones
+        .filter(op => op && Number.isInteger(op.opcion_idx) && Number(op.precio) > 0)
+        .map(op => ({
+          opcion_idx: op.opcion_idx, calidad: op.calidad || '', estado: op.estado || '',
+          origen: op.origen || 'usa', marca: op.marca || '', garantia: op.garantia || '',
+          precio: Number(op.precio),
+        })),
+    }))
+    .filter(l => l.opciones.length > 0);
 }
 
 function mostrarYaAprobado(row) {
@@ -1289,7 +1363,159 @@ function mostrarYaAprobado(row) {
       </a>
     </div>`;
 
-  document.getElementById('appRoot').innerHTML = heroHTML + cuerpoHTML + contactoHTML;
+  // ── Repuestos adicionales por aprobar: entre el hero y el resumen de lo aprobado ──
+  const adic = adicionalesDe(row);
+  if ((row.adicionales_hash || null) !== selAdicHash) { selAdic = {}; selAdicHash = row.adicionales_hash || null; }
+  const adicElegidos = adic.filter(l => selAdic[l.repuesto_idx] != null && selAdic[l.repuesto_idx] >= 0);
+  const adicSuma = adicElegidos.reduce((a, l) => a + l.opciones[selAdic[l.repuesto_idx]].precio, 0);
+  const adicSinDecidir = adic.filter(l => selAdic[l.repuesto_idx] == null).length;
+  const adicTotalNuevo = total + adicSuma;
+  const adicAdelanto = esVip ? 0 : Math.round(adicTotalNuevo * 0.5);
+  const adicFalta = Math.max(0, adicAdelanto - adelantoPagado);
+  const adicBloqueado = isPreview || adicSinDecidir > 0;
+  const adicHTML = adic.length === 0 ? '' : `
+    <div class="card mt" id="adicionales" style="border-color:var(--marca);">
+      <div class="card-title">${t('adic.titulo')}</div>
+      <p id="adicIntro" style="font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:16px;">
+        <strong style="color:var(--texto);">${adic.length === 1 ? t('adic.intro_1') : t('adic.intro_n', { n: adic.length })}</strong>${t('adic.intro_b')}
+      </p>
+      ${adic.map(l => {
+        const selIdx = selAdic[l.repuesto_idx] ?? null;
+        const prioClass = l.prioridad ? l.prioridad.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'') : 'opcional';
+        return `
+      <div class="cliente-repuesto ${selIdx !== null ? 'tiene-seleccion' : ''}" data-adicional="${l.repuesto_idx}" style="box-shadow:none;">
+        <div class="cliente-repuesto-header">
+          <div>
+            <div class="cliente-repuesto-nombre">${esc(tx(l.nombre))}${l.cantidad > 1 ? `<span style="font-size:13px;font-weight:500;color:var(--muted);margin-left:8px;">× ${l.cantidad}</span>` : ''}</div>
+            ${l.nota ? `<div class="cliente-repuesto-nota">${esc(l.nota)}</div>` : ''}
+          </div>
+          <span class="tag tag-${prioClass}">${esc(prioLabel(l.prioridad))}</span>
+        </div>
+        <div class="opciones-cliente">
+          ${l.opciones.map((op, oi) => `
+            <label class="opcion-cliente ${selIdx === oi ? 'seleccionada' : ''}" data-adicional-opcion="${op.opcion_idx}" onclick="seleccionarAdicional(${l.repuesto_idx},${oi})">
+              <div class="radio-dot"></div>
+              <div class="opcion-cliente-info">
+                <div class="opcion-cliente-titulo">${esc(tx(op.calidad))} · ${esc(estadoLabel(op.estado))}${op.marca ? ' · ' + esc(op.marca) : ''}</div>
+                <div class="opcion-cliente-meta">${flagHTML(op.origen)} ${nombreOrigen(op.origen)}${op.garantia ? ' · ' + t('garantia_prefijo') + esc(tx(op.garantia)) : ''}</div>
+              </div>
+              <div class="opcion-cliente-precio">${fCRC(op.precio)}</div>
+            </label>`).join('')}
+          <label class="no-seleccionar ${selIdx === -1 ? 'seleccionada' : ''}" data-adicional-no-deseo onclick="seleccionarAdicional(${l.repuesto_idx},-1)">
+            <div class="radio-dot" style="${selIdx === -1 ? 'border-color:var(--muted);background:var(--muted);' : ''}"></div>
+            <span>${t('sel.no_deseo')}</span>
+          </label>
+        </div>
+      </div>`;
+      }).join('')}
+      <div class="tabla-resumen" id="adicResumen">
+        <div class="fila"><span class="lbl">${t('adic.total_actual')}</span><span class="monto">${fCRC(total)}</span></div>
+        <div class="fila"><span class="lbl">${t('adic.suma')}</span><span class="monto">+ ${fCRC(adicSuma)}</span></div>
+        <div class="fila total"><span class="lbl">${t('adic.total_nuevo')}</span><span class="monto ok">${fCRC(adicTotalNuevo)}</span></div>
+      </div>
+      ${adicSuma > 0 && !esVip ? `
+      <div id="adicAdelanto" style="font-size:13px;color:var(--muted);line-height:1.55;margin-top:12px;">
+        ${t('adic.adelanto', { monto: fCRC(adicAdelanto) })}${adicFalta > 0 ? t('adic.falta', { monto: fCRC(adicFalta) }) : ''}
+      </div>` : ''}
+      <div class="row" style="margin-top:18px;">
+        <button class="btn btn-navy" id="btnAdicionales" onclick="confirmarAdicionales()"${adicBloqueado ? ' disabled style="opacity:0.55;cursor:not-allowed;pointer-events:none;"' : ''}>
+          ${t('adic.btn')}
+        </button>
+      </div>
+      ${isPreview ? `<p style="font-size:12.5px;color:var(--muted);margin-top:8px;text-align:center;">${t('sel.preview')}</p>`
+        : adicSinDecidir > 0 ? `<p style="font-size:12.5px;color:var(--muted);margin-top:8px;text-align:center;">${t('adic.falta_decidir')}</p>` : ''}
+      <div id="adicStatus" style="margin-top:10px;"></div>
+    </div>`;
+
+  window.seleccionarAdicional = function(idx, oi) {
+    if (enviandoAdic) return;
+    selAdic[idx] = oi;
+    mostrarYaAprobado(row);
+  };
+
+  window.confirmarAdicionales = function() {
+    if (isPreview || enviandoAdic || adicSinDecidir > 0 || adic.length === 0) return;
+    document.getElementById('adicModal')?.remove();
+    const overlay = document.createElement('div');
+    overlay.id = 'adicModal';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.72);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;';
+    const n = adicElegidos.length;
+    const texto = n === 0 ? t('adic.modal_ninguno')
+      : t(n === 1 ? 'adic.modal_aprueba_1' : 'adic.modal_aprueba_n', { n, monto: fCRC(adicSuma), total: fCRC(adicTotalNuevo) });
+    const angosto = window.innerWidth < 480;
+    overlay.innerHTML = `
+      <div style="background:var(--card);border:1px solid var(--borde);border-radius:8px;padding:${angosto ? 20 : 24}px;max-width:450px;width:100%;max-height:90vh;overflow-y:auto;box-sizing:border-box;">
+        <div style="font-weight:600;font-size:17px;color:var(--texto);margin-bottom:14px;">${t('adic.modal_titulo')}</div>
+        <p style="font-size:14.5px;color:var(--texto);line-height:1.55;">${texto}</p>
+        <div style="margin-top:22px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;${angosto ? 'flex-direction:column-reverse;' : ''}">
+          <button id="btnAdicVolver" style="background:var(--card);color:var(--texto);padding:${angosto ? '12px' : '11px'} 20px;border-radius:6px;border:1px solid var(--borde);cursor:pointer;font-size:14px;min-width:100px;${angosto ? 'width:100%;' : ''}">${t('modal.volver')}</button>
+          <button id="btnAdicSi" style="background:var(--marca);color:var(--card);padding:${angosto ? '12px' : '11px'} 20px;border-radius:6px;border:none;cursor:pointer;font-size:14px;font-weight:600;min-width:140px;${angosto ? 'width:100%;' : ''}">${t('adic.modal_si')}</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+    const cerrar = () => { overlay.remove(); document.removeEventListener('keydown', escAdic); };
+    const escAdic = e => { if (e.key === 'Escape') cerrar(); };
+    document.addEventListener('keydown', escAdic);
+    overlay.addEventListener('click', e => { if (e.target === overlay) cerrar(); });
+    document.getElementById('btnAdicVolver').addEventListener('click', cerrar);
+    document.getElementById('btnAdicSi').addEventListener('click', () => { cerrar(); procesarAdicionales(); });
+  };
+
+  async function procesarAdicionales() {
+    if (isPreview || enviandoAdic) return;   // en vista previa nunca se aprueba
+    enviandoAdic = true;
+    const btn = document.getElementById('btnAdicionales');
+    const status = document.getElementById('adicStatus');
+    if (btn) btn.disabled = true;
+    if (status) status.innerHTML = `<p style="color:var(--muted);font-size:13px;">${t('guardando')}</p>`;
+    const fallo = msg => {
+      if (status) status.innerHTML = `<p style="color:var(--marca);font-size:13px;">${esc(msg)}</p>`;
+      if (btn) btn.disabled = false;
+    };
+    try {
+      // Índices REALES del jsonb; "No deseo" va rechazado. El hash es el de la
+      // lista de adicionales que el cliente tiene en pantalla.
+      const seleccion = adic.map(l => {
+        const oi = selAdic[l.repuesto_idx];
+        const op = oi != null && oi >= 0 ? l.opciones[oi] : null;
+        return op
+          ? { repuesto_idx: l.repuesto_idx, opcion_idx: op.opcion_idx, rejected: false }
+          : { repuesto_idx: l.repuesto_idx, opcion_idx: null, rejected: true };
+      });
+      const r = await rpcPublico('cotizacion_publica_aprobar_adicionales', {
+        p_id: row.id, p_seleccion: seleccion, p_hash: row.adicionales_hash || null,
+      });
+      if (r && r.error) {
+        // El taller los cambió o los retiró, o la cotización ya no los admite: recargar.
+        if (['cotizacion_cambio', 'sin_adicionales', 'no_disponible', 'seleccion_invalida', 'no_encontrada'].includes(r.error)) {
+          alert(t('adic.cambio'));
+          window.location.reload();
+          return;
+        }
+        const key = 'err.' + r.error;
+        fallo(I18N.es[key] ? t(key) : t('adic.error'));
+        return;
+      }
+      try {
+        const rrow = await rpcPublico('cotizacion_publica_get', { p_id: row.id });
+        if (!rrow || rrow.error) throw new Error('sin fila');
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        filaActual = rrow;
+        selAdic = {};
+        enviandoAdic = false;
+        mostrarYaAprobado(rrow);
+        snack(t('adic.listo'));
+      } catch(_) {
+        window.location.reload();
+      }
+    } catch(e) {
+      fallo(t('error.guardar', { msg: e.message }));
+    } finally {
+      enviandoAdic = false;
+    }
+  }
+
+  document.getElementById('appRoot').innerHTML = heroHTML + adicHTML + cuerpoHTML + contactoHTML;
   pintarEstadoTrad();
 
   setTimeout(() => {
