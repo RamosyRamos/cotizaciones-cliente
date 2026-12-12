@@ -166,6 +166,13 @@
     .cliente-repuesto-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
     .cliente-repuesto-nombre { font-weight: 700; font-size: 17px; }
     .cliente-repuesto-nota { font-size: 13px; color: var(--muted); margin-top: 5px; font-style: italic; }
+    /* Los componentes de un kit, bajo su línea (12/12/2026) */
+    .kit-comp { margin-top: 7px; font-weight: 400; }
+    .kit-comp-titulo { font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+    .kit-comp ul { list-style: none; margin: 3px 0 0; padding: 0; }
+    .kit-comp li { display: flex; gap: 6px; font-size: 12.5px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+    .kit-comp li .kit-comp-cant { flex-shrink: 0; white-space: nowrap; }
+    .kit-comp li .kit-comp-nombre { min-width: 0; }
 
     .opciones-cliente { display: flex; flex-direction: column; gap: 8px; }
     .opcion-cliente {
@@ -336,6 +343,9 @@ const I18N = {
     'err.pago_invalido': 'El monto a abonar no es válido. Revisalo e intentá de nuevo.',
     'err.generico': 'No se pudo aprobar. Probá de nuevo o escribinos.',
     // repuestos adicionales de una cotización ya aprobada (2/12/2026)
+    // los componentes de un kit (12/12/2026)
+    'kit.incluye': 'Este kit incluye',
+    'kit.incluye_cu': 'Cada kit incluye',
     'adic.titulo': 'Repuestos adicionales por aprobar',
     'adic.intro_1': 'El taller agregó 1 repuesto a tu cotización.',
     'adic.intro_n': 'El taller agregó {n} repuestos a tu cotización.',
@@ -539,6 +549,8 @@ const I18N = {
     'err.pago_invalido': 'The amount to pay is not valid. Check it and try again.',
     'err.generico': "We couldn't approve it. Try again or send us a message.",
     // additional parts on an already approved quote
+    'kit.incluye': 'This kit includes',
+    'kit.incluye_cu': 'Each kit includes',
     'adic.titulo': 'Additional parts to approve',
     'adic.intro_1': 'The workshop added 1 part to your quote.',
     'adic.intro_n': 'The workshop added {n} parts to your quote.',
@@ -818,11 +830,13 @@ function textosLibresDe(row) {
   const add = x => { if (typeof x !== 'string') return; const k = x.trim(); if (!k || seen.has(k)) return; seen.add(k); out.push(k); };
   for (const l of (row && row.lineas) || []) {
     add(l && l.nombre);
+    for (const c of componentesDe(l)) add(c.nombre);
     for (const op of (l && l.opciones) || []) { add(op && op.calidad); add(op && op.garantia); }
     if (l && l.opcion) { add(l.opcion.calidad); add(l.opcion.garantia); }
   }
   for (const l of adicionalesDe(row)) {
     add(l.nombre);
+    for (const c of l.componentes) add(c.nombre);
     for (const op of l.opciones) { add(op.calidad); add(op.garantia); }
   }
   return out;
@@ -877,6 +891,35 @@ document.getElementById('langToggle').addEventListener('click', e => {
 function fCRC(n) {
   return '₡' + Number(n||0).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 }
+// ── Los componentes de un kit (12/12/2026) ──────────────────────────────────
+// Un repuesto puede ser un KIT (varias piezas con un solo precio). El payload
+// (`_cot_kit_componentes`, migración 20261212000004 de Taller) agrega a la línea
+// de un kit, en `lineas` y en `adicionales`, `componentes: [{ nombre, cantidad }]`
+// (cantidad POR KIT) y nada más: ni número de parte ni costos. Una línea de un
+// repuesto simple no trae la clave y no dibuja nada.
+function componentesDe(linea) {
+  const crudos = linea && Array.isArray(linea.componentes) ? linea.componentes : [];
+  const out = [];
+  for (const c of crudos) {
+    const nombre = c && typeof c.nombre === 'string' ? c.nombre.trim() : '';
+    if (!nombre) continue;
+    const n = Number(c.cantidad);
+    out.push({ nombre, cantidad: Number.isFinite(n) && n > 0 ? n : 1 });
+  }
+  return out;
+}
+// La lista "Este kit incluye" / "Cada kit incluye" (con más de un kit). Sin
+// precio por pieza: el precio es el del kit entero.
+function kitComponentesHTML(linea) {
+  const comps = componentesDe(linea);
+  if (comps.length === 0) return '';
+  const kits = Number(linea && linea.cantidad) > 1;
+  return `<div class="kit-comp" data-kit-componentes>
+    <div class="kit-comp-titulo">${t(kits ? 'kit.incluye_cu' : 'kit.incluye')}</div>
+    <ul>${comps.map(c => `<li data-kit-componente><span class="kit-comp-cant">${esc(String(c.cantidad))} ×</span><span class="kit-comp-nombre">${esc(tx(c.nombre))}</span></li>`).join('')}</ul>
+  </div>`;
+}
+
 function esc(s) {
   return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
@@ -1047,6 +1090,7 @@ async function cargar() {
           cantidad: Number(l.cantidad) || 1,
           prioridad: l.prioridad || 'Recomendado',
           nota: l.nota || '',
+          componentes: componentesDe(l),
           opciones: l.opciones.map(op => ({
             opcion_idx: op.opcion_idx,
             calidad: op.calidad || '',
@@ -1084,6 +1128,7 @@ function adicionalesDe(row) {
       cantidad: Number(l.cantidad) || 1,
       prioridad: l.prioridad || 'Recomendado',
       nota: l.nota || '',
+      componentes: componentesDe(l),
       opciones: l.opciones
         .filter(op => op && Number.isInteger(op.opcion_idx) && Number(op.precio) > 0)
         .map(op => ({
@@ -1133,6 +1178,7 @@ function mostrarYaAprobado(row) {
             <div style="color:var(--texto);">
               ${esc(tx(rep.nombre || ''))}${(rep.cantidad || 1) > 1 ? ` <span style="color:var(--muted);">× ${rep.cantidad}</span>` : ''}
               ${op ? `<div style="color:var(--muted);font-size:12px;margin-top:2px;">${flagHTML(op.origen)} ${esc([tx(op.calidad), op.marca].filter(Boolean).join(' · '))}</div>` : ''}
+              ${kitComponentesHTML(rep)}
             </div>
             ${op && op.precio != null ? `<div style="color:var(--texto);white-space:nowrap;">${fCRC(op.precio)}</div>` : ''}
           </div>`).join('')}
@@ -1170,6 +1216,7 @@ function mostrarYaAprobado(row) {
             <div style="color:var(--texto);">
               ${esc(tx(rep.nombre || ''))}${(rep.cantidad || 1) > 1 ? ` <span style="color:var(--muted);">× ${rep.cantidad}</span>` : ''}
               ${op ? `<div style="color:var(--muted);font-size:12px;margin-top:2px;">${flagHTML(op.origen)} ${esc([tx(op.calidad), op.marca].filter(Boolean).join(' · '))}</div>` : ''}
+              ${kitComponentesHTML(rep)}
             </div>
             ${op && op.precio != null ? `<div style="color:var(--texto);white-space:nowrap;">${fCRC(op.precio)}</div>` : ''}
           </div>`).join('')}
@@ -1340,6 +1387,7 @@ function mostrarYaAprobado(row) {
                 ${esc(tx(rep.nombre || ''))}${(rep.cantidad || 1) > 1 ? ` <span style="color:var(--muted);">× ${rep.cantidad}</span>` : ''}
                 ${op ? `<div style="color:var(--muted);font-size:12px;margin-top:2px;">${flagHTML(op.origen)} ${esc([tx(op.calidad), op.marca].filter(Boolean).join(' · '))}</div>` : ''}
                 ${op && String(op.garantia || '').trim() ? `<div style="color:var(--ok);font-size:12px;margin-top:2px;">${t('garantia_prefijo')}${esc(tx(op.garantia))}</div>` : ''}
+                ${kitComponentesHTML(rep)}
               </div>
               ${op && op.precio != null ? `<div style="color:var(--texto);white-space:nowrap;">${fCRC(op.precio)}</div>` : ''}
             </div>`).join('')}
@@ -1424,6 +1472,7 @@ function mostrarYaAprobado(row) {
           <div>
             <div class="cliente-repuesto-nombre">${esc(tx(l.nombre))}${l.cantidad > 1 ? `<span style="font-size:13px;font-weight:500;color:var(--muted);margin-left:8px;">× ${l.cantidad}</span>` : ''}</div>
             ${l.nota ? `<div class="cliente-repuesto-nota">${esc(l.nota)}</div>` : ''}
+            ${kitComponentesHTML(l)}
           </div>
           <span class="tag tag-${prioClass}">${esc(prioLabel(l.prioridad))}</span>
         </div>
@@ -1836,6 +1885,7 @@ function iniciar(payload) {
           <div>
             <div class="cliente-repuesto-nombre">${esc(tx(r.nombre))}${r.cantidad > 1 ? `<span style="font-size:13px;font-weight:500;color:var(--muted);margin-left:8px;">× ${r.cantidad}</span>` : ''}</div>
             ${r.nota ? `<div class="cliente-repuesto-nota">${esc(r.nota)}</div>` : ''}
+            ${kitComponentesHTML(r)}
           </div>
           <span class="tag tag-${prioClass}">${esc(prioLabel(r.prioridad))}</span>
         </div>
